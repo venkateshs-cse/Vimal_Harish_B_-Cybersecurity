@@ -1,0 +1,384 @@
+// HPI 1.7-V
+import React, { useEffect, useState, useRef } from 'react';
+import { Link } from 'react-router-dom';
+import { motion, useScroll, useTransform, useSpring, useInView } from 'framer-motion';
+import { BaseCrudService } from '@/integrations';
+import { Products } from '@/entities';
+import { Image } from '@/components/ui/image';
+import Header from '@/components/Header';
+import Footer from '@/components/Footer';
+import { 
+  Package, 
+  ArrowRight, 
+  ShoppingCart, 
+  BarChart3, 
+  ScanBarcode, 
+  Pill, 
+  Zap,
+  Store
+} from 'lucide-react';
+
+// --- Utility Components ---
+
+const AuroraBackground = () => (
+  <div className="absolute inset-0 overflow-hidden pointer-events-none -z-10">
+    <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-secondary/40 rounded-full blur-[120px] animate-pulse" />
+    <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-accentcyan/40 rounded-full blur-[120px] animate-pulse delay-1000" />
+    <div className="absolute top-[40%] left-[40%] w-[30%] h-[30%] bg-white/30 rounded-full blur-[80px]" />
+  </div>
+);
+
+const SectionHeader = ({ title, subtitle, align = 'center' }: { title: string, subtitle?: string, align?: 'left' | 'center' | 'right' }) => (
+  <div className={`mb-16 ${align === 'center' ? 'text-center' : align === 'left' ? 'text-left' : 'text-right'}`}>
+    <motion.h2 
+      initial={{ opacity: 0, y: 20 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true }}
+      transition={{ duration: 0.6 }}
+      className="font-heading text-4xl md:text-6xl text-primary mb-4 tracking-tight"
+    >
+      {title}
+    </motion.h2>
+    {subtitle && (
+      <motion.p 
+        initial={{ opacity: 0, y: 20 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true }}
+        transition={{ duration: 0.6, delay: 0.1 }}
+        className="font-paragraph text-lg md:text-xl text-primary/70 max-w-2xl mx-auto"
+      >
+        {subtitle}
+      </motion.p>
+    )}
+  </div>
+);
+
+// --- Main Component ---
+
+export default function HomePage() {
+  // --- Data Fidelity Protocol ---
+  // 1. Identify & Canonize Data Sources
+  const [products, setProducts] = useState<Products[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  // 2. Preserve Logic
+  useEffect(() => {
+    loadProducts();
+  }, []);
+
+  const loadProducts = async () => {
+    try {
+      setIsLoading(true);
+      const result = await BaseCrudService.getAll<Products>('products');
+      // Sort products alphabetically by name
+      const sortedProducts = result.items.sort((a, b) => 
+        (a.itemName || '').localeCompare(b.itemName || '')
+      );
+      setProducts(sortedProducts);
+    } catch (error) {
+      console.error('Failed to load products:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // --- Scroll Hooks ---
+  const containerRef = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: containerRef,
+    offset: ["start start", "end end"]
+  });
+
+  const yHero = useTransform(scrollYProgress, [0, 0.2], [0, 100]);
+  const opacityHero = useTransform(scrollYProgress, [0, 0.2], [1, 0]);
+
+  return (
+    <div ref={containerRef} className="min-h-screen flex flex-col bg-background text-foreground overflow-clip selection:bg-secondary selection:text-primary">
+      <Header />
+      
+      <main className="flex-1 relative">
+        
+        {/* --- Hero Section: Immersive & Atmospheric --- */}
+        <section className="relative w-full min-h-[90vh] flex items-center justify-center px-6 overflow-hidden">
+          <AuroraBackground />
+          
+          <div className="max-w-[120rem] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 items-center relative z-10">
+            <motion.div 
+              className="lg:col-span-7 flex flex-col gap-8"
+              style={{ y: yHero, opacity: opacityHero }}
+            >
+              <motion.div 
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.6 }}
+                className="inline-flex items-center gap-2 bg-primary/5 backdrop-blur-sm px-4 py-2 rounded-full w-fit"
+              >
+                <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
+                <span className="font-heading text-sm font-medium text-primary tracking-wide uppercase">Medical Pharmacy System</span>
+              </motion.div>
+
+              <h1 className="font-heading text-6xl md:text-8xl lg:text-9xl text-primary leading-[0.9] tracking-tighter">
+                Quality <br />
+                <span className="text-primary/80 italic font-serif">Healthcare.</span>
+              </h1>
+
+              <p className="font-paragraph text-xl md:text-2xl text-primary/70 max-w-xl leading-relaxed">
+                Manage your pharmacy operations with a comprehensive billing system designed for accuracy, efficiency, and patient care.
+              </p>
+
+              <div className="flex flex-wrap gap-4 pt-4">
+                <Link 
+                  to="/billing"
+                  className="group relative inline-flex items-center justify-center gap-3 bg-primary text-primary-foreground font-paragraph text-lg px-10 py-5 rounded-full overflow-hidden transition-all hover:scale-105 hover:shadow-xl"
+                >
+                  <span className="relative z-10">Start Billing</span>
+                  <ArrowRight className="w-5 h-5 relative z-10 group-hover:translate-x-1 transition-transform" />
+                  <div className="absolute inset-0 bg-primary-foreground/10 translate-y-full group-hover:translate-y-0 transition-transform duration-300" />
+                </Link>
+                <Link 
+                  to="/transactions"
+                  className="inline-flex items-center justify-center gap-3 bg-white/50 backdrop-blur-md border border-primary/10 text-primary font-paragraph text-lg px-10 py-5 rounded-full hover:bg-white/80 transition-all"
+                >
+                  View History
+                </Link>
+              </div>
+            </motion.div>
+
+            <motion.div 
+              className="lg:col-span-5 relative hidden lg:block h-[600px]"
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.8, delay: 0.2 }}
+            >
+               {/* Abstract Visual Composition */}
+               <div className="absolute inset-0 bg-secondary rounded-[3rem] rotate-3 opacity-80" />
+               <div className="absolute inset-0 bg-white rounded-[3rem] -rotate-2 shadow-2xl overflow-hidden flex items-center justify-center">
+                  <Image 
+                    src="https://static.wixstatic.com/media/289265_d60b4bcb61fc461fba084148c95afcff~mv2.png?originWidth=768&originHeight=576" 
+                    alt="Pharmacy Interior" 
+                    className="w-full h-full object-cover opacity-90 hover:scale-105 transition-transform duration-700"
+                    width={800}
+                  />
+                  <div className="absolute bottom-8 left-8 right-8 bg-white/90 backdrop-blur-md p-6 rounded-2xl shadow-lg">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="font-heading text-primary font-bold">Daily Sales</span>
+                      <span className="text-green-600 font-bold">+18.3%</span>
+                    </div>
+                    <div className="h-2 w-full bg-secondary rounded-full overflow-hidden">
+                      <div className="h-full bg-primary w-[82%]" />
+                    </div>
+                  </div>
+               </div>
+            </motion.div>
+          </div>
+        </section>
+
+        {/* --- Marquee Section: Dynamic Flow --- */}
+        <div className="w-full bg-primary py-6 overflow-hidden whitespace-nowrap relative z-20">
+          <motion.div 
+            className="inline-block"
+            animate={{ x: ["0%", "-50%"] }}
+            transition={{ repeat: Infinity, ease: "linear", duration: 20 }}
+          >
+            {[...Array(4)].map((_, i) => (
+              <span key={i} className="font-heading text-4xl md:text-5xl text-secondary/90 mx-8">
+                TRUSTED • QUALITY • AFFORDABLE • WORLDWIDE • MEDICINES • 
+              </span>
+            ))}
+          </motion.div>
+        </div>
+
+        {/* --- Features Grid: Structural Layout --- */}
+        <section className="w-full py-24 md:py-32 px-6 bg-white relative z-10">
+          <div className="max-w-[120rem] mx-auto">
+            <SectionHeader 
+              title="Everything you need to run your pharmacy" 
+              subtitle="Powerful tools wrapped in a simple, friendly interface."
+            />
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              {[
+                { icon: ScanBarcode, title: "Fast Checkout", desc: "Lightning fast barcode scanning and prescription processing." },
+                { icon: BarChart3, title: "Sales Analytics", desc: "Track sales, revenue, and popular medicines instantly." },
+                { icon: Store, title: "Inventory Control", desc: "Never run out of stock with smart medicine alerts." }
+              ].map((feature, idx) => (
+                <motion.div
+                  key={idx}
+                  initial={{ opacity: 0, y: 30 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 0.5, delay: idx * 0.1 }}
+                  className="group p-10 rounded-[2.5rem] bg-background hover:bg-secondary transition-colors duration-500 cursor-default"
+                >
+                  <div className="w-16 h-16 rounded-2xl bg-primary text-white flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300">
+                    <feature.icon className="w-8 h-8" />
+                  </div>
+                  <h3 className="font-heading text-2xl text-primary mb-4">{feature.title}</h3>
+                  <p className="font-paragraph text-primary/70 leading-relaxed">{feature.desc}</p>
+                </motion.div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* --- Product Catalog: The Core Data --- */}
+        <section className="w-full py-24 md:py-32 px-6 bg-secondary/30 relative z-10">
+          <div className="max-w-[120rem] mx-auto">
+            <div className="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-6">
+              <div>
+                <motion.h2 
+                  initial={{ opacity: 0, x: -20 }}
+                  whileInView={{ opacity: 1, x: 0 }}
+                  viewport={{ once: true }}
+                  className="font-heading text-5xl md:text-7xl text-primary mb-4"
+                >
+                  Available Medicines
+                </motion.h2>
+                <p className="font-paragraph text-xl text-primary/60">Manage your pharmacy inventory with ease.</p>
+              </div>
+              <Link 
+                to="/billing"
+                className="hidden md:inline-flex items-center gap-2 text-primary font-heading text-lg hover:opacity-70 transition-opacity border-b border-primary pb-1"
+              >
+                Go to Billing System <ArrowRight className="w-5 h-5" />
+              </Link>
+            </div>
+
+            <div className="min-h-[400px]">
+              {isLoading ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+                  {[...Array(4)].map((_, i) => (
+                    <div key={i} className="h-[400px] bg-white/50 rounded-[2rem] animate-pulse" />
+                  ))}
+                </div>
+              ) : products.length > 0 ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+                  {products.map((product, index) => (
+                    <motion.div
+                      key={product._id}
+                      initial={{ opacity: 0, y: 40 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true, margin: "-50px" }}
+                      transition={{ duration: 0.5, delay: index * 0.05 }}
+                      className="group bg-white rounded-[2rem] p-4 hover:shadow-xl transition-all duration-500 hover:-translate-y-2 flex flex-col h-full"
+                    >
+                      <div className="relative w-full aspect-[4/3] rounded-[1.5rem] overflow-hidden mb-6 bg-secondary/20">
+                        <Image 
+                          src={product.itemImage || "https://static.wixstatic.com/media/289265_e85d4fcde4ec4171ac1f6bc65049e063~mv2.png?originWidth=384&originHeight=256"} 
+                          alt={product.itemName || 'Medicine'} 
+                          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
+                          width={400}
+                        />
+                        <div className="absolute top-4 right-4 bg-white/90 backdrop-blur px-3 py-1 rounded-full text-xs font-bold text-primary shadow-sm">
+                          {product.category || 'Medicine'}
+                        </div>
+                      </div>
+                      
+                      <div className="px-2 pb-4 flex-1 flex flex-col">
+                        <div className="flex justify-between items-start mb-2">
+                          <h3 className="font-heading text-xl font-bold text-primary line-clamp-1" title={product.itemName}>
+                            {product.itemName}
+                          </h3>
+                          <span className="font-heading text-lg font-bold text-primary whitespace-nowrap ml-2">
+                            ₹{product.itemPrice?.toFixed(2)}
+                          </span>
+                        </div>
+                        
+                        <p className="font-paragraph text-sm text-primary/60 line-clamp-2 mb-4 flex-1">
+                          {product.itemDescription || 'No description available.'}
+                        </p>
+                        
+                        <div className="flex items-center justify-between pt-4 border-t border-primary/5 mt-auto">
+                          <div className="flex items-center gap-2 text-sm text-primary/70">
+                            <Package className="w-4 h-4" />
+                            <span>Stock: {product.itemQuantity || 0}</span>
+                          </div>
+                          <span className="text-xs text-primary/40 font-mono bg-secondary/30 px-2 py-1 rounded-md">
+                            {product.sku || 'NO-SKU'}
+                          </span>
+                        </div>
+                      </div>
+                    </motion.div>
+                  ))}
+                </div>
+              ) : (
+                <div className="flex flex-col items-center justify-center py-32 text-center bg-white rounded-[3rem]">
+                  <div className="w-24 h-24 bg-secondary rounded-full flex items-center justify-center mb-6">
+                    <Pill className="w-10 h-10 text-primary/50" />
+                  </div>
+                  <h3 className="font-heading text-2xl text-primary mb-2">No Medicines Available</h3>
+                  <p className="font-paragraph text-primary/60 max-w-md mx-auto mb-8">
+                    It looks like you haven't added any medicines yet. Start by adding items to your pharmacy inventory.
+                  </p>
+                  <Link 
+                    to="/billing"
+                    className="bg-primary text-primary-foreground px-8 py-3 rounded-full font-paragraph hover:opacity-90 transition-opacity"
+                  >
+                    Add First Medicine
+                  </Link>
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
+
+        {/* --- CTA Section: The Closer --- */}
+        <section className="w-full py-24 px-6 bg-background relative overflow-hidden">
+          <div className="absolute top-0 left-0 w-full h-32 bg-gradient-to-b from-secondary/30 to-transparent pointer-events-none" />
+          
+          <div className="max-w-[120rem] mx-auto">
+            <div className="relative bg-primary rounded-[3rem] p-12 md:p-24 overflow-hidden text-center">
+              {/* Decorative Circles */}
+              <div className="absolute top-0 left-0 w-64 h-64 bg-secondary/10 rounded-full blur-3xl -translate-x-1/2 -translate-y-1/2" />
+              <div className="absolute bottom-0 right-0 w-96 h-96 bg-accentcyan/10 rounded-full blur-3xl translate-x-1/3 translate-y-1/3" />
+              
+              <div className="relative z-10 max-w-4xl mx-auto">
+                <motion.h2 
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  className="font-heading text-4xl md:text-6xl lg:text-7xl text-white mb-8"
+                >
+                  Ready to transform your pharmacy?
+                </motion.h2>
+                <motion.p 
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: 0.1 }}
+                  className="font-paragraph text-xl text-white/80 mb-12 max-w-2xl mx-auto"
+                >
+                  Join thousands of pharmacy owners who have simplified their billing and inventory management with VH medical.
+                </motion.p>
+                
+                <motion.div 
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  whileInView={{ opacity: 1, scale: 1 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: 0.2 }}
+                  className="flex flex-col sm:flex-row gap-6 justify-center"
+                >
+                  <Link 
+                    to="/billing"
+                    className="inline-flex items-center justify-center gap-3 bg-secondary text-primary font-heading text-lg px-12 py-5 rounded-full hover:bg-white transition-colors min-w-[200px]"
+                  >
+                    Start Billing
+                    <Zap className="w-5 h-5" />
+                  </Link>
+                  <Link 
+                    to="/transactions"
+                    className="inline-flex items-center justify-center gap-3 bg-transparent border border-white/20 text-white font-heading text-lg px-12 py-5 rounded-full hover:bg-white/10 transition-colors min-w-[200px]"
+                  >
+                    View Dashboard
+                  </Link>
+                </motion.div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+      <Footer />
+    </div>
+  );
+}
